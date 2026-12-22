@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GD Cards</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #1a1a1a;
+      color: #ececec;
+      font-family: system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      padding: 40px;
+    }
+
+    #groups {
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+
+    .group-title {
+      margin-top: 30px;
+      margin-bottom: 15px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: bold;
+      line-height: 30px;
+      text-transform: uppercase;
+      color: #888;
+    }
+
+    .group-title:first-child {
+      margin-top: 0;
+    }
+
+    .group-cards {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      min-height: 60px;
+    }
+
+    .card {
+      width: 250px;
+      display: flex;
+      flex-direction: column;
+      padding: 25px;
+      gap: 15px;
+      background: darkslategrey;
+      border-radius: 15px;
+      box-shadow: 0 5px 20px rgba(155, 155, 155, 0.1);
+      font-size: 18px;
+      line-height: 30px;
+    }
+
+    .card-title {
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div id="groups"></div>
+
+  <script>
+    function groupHTML({ type, cards }) {
+      return `
+        <div class="group">
+          <div class="group-title">${type}</div>
+          <div class="group-cards">${cards.map(cardHTML).join('')}</div>
+        </div>
+      `;
+    }
+
+    function cardHTML(card) {
+      return `
+        <div class="card">
+          <span class="card-title">${card.title}</span>
+          <span>${card.description}</span>
+        </div>
+      `;
+    }
+
+    fetch('/cards')
+      .then(r => r.json())
+      .then(groups => {
+        document.getElementById('groups').innerHTML = groups.map(groupHTML).join('');
+      });
+  </script>
+</body>
+</html>
