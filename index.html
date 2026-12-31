@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GD Cards</title>
   <style>
     * {
@@ -17,7 +18,7 @@
       font-family: system-ui, sans-serif;
       font-size: 16px;
       line-height: 1.5;
-      padding: 40px;
+      padding: 20px;
     }
 
     #groups {
@@ -65,12 +66,142 @@
     .card-title {
       font-weight: bold;
     }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .header-description {
+      color: #ccc;
+      margin: 6px 0 16px;
+    }
+
+    .button {
+      font: inherit;
+      font-weight: 600;
+      padding: 10px 16px;
+      margin: 4px;
+      border: 1px solid #649991;
+      border-radius: 10px;
+      color: inherit;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .button-primary {
+      background: #98e3cf;
+      color: #142a26;
+    }
+
+    .button:enabled:hover {
+      border-color: white;
+    }
+
+    .button:disabled {
+      opacity: .4;
+      cursor: default;
+    }
+
+    .settings {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+      max-width: 790px;
+      margin: 0 auto 16px;
+      gap: 10px;
+    }
+
+    .setting {
+      background: #252929;
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 15px;
+    }
+
+    .setting-controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .setting-button {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      font-size: 20px;
+    }
+
+    .setting-value {
+      width: 48px;
+      font-size: 19px;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
-  <div id="groups"></div>
+  <header class="header">
+    <h1>GD Cards</h1>
+    <p class="header-description">Придумайте игровую механику, которая объединит выпавшие карточки.</p>
+    <div class="settings" id="settings"></div>
+    <button class="button button-primary" id="generate">Сгенерировать</button>
+    <button class="button" id="download">Скачать .md</button>
+  </header>
+  <main id="groups" aria-live="polite"></main>
 
   <script>
+    const deck = [
+      {
+        type: "Пространственно-временные",
+        amount: 2,
+        cards: [
+          {"title": "Movement", "description": "изменение позиции"},
+          {"title": "Jumping", "description": "прыжок"},
+          {"title": "Crawling", "description": "лазанье"},
+          {"title": "Rotation", "description": "вращение, поворот"},
+          {"title": "Targeting", "description": "прицеливание"},
+          {"title": "Shooting", "description": "выстрел в цель"},
+          {"title": "Growing", "description": "механика изменения размера"},
+          {"title": "Temporary", "description": "изменение движения времени"},
+        ],
+      },
+      {
+        type: "Триггерные",
+        amount: 3,
+        cards: [
+          {"title": "Act", "description": "активация события"},
+          {"title": "Choice", "description": "выбор"},
+          {"title": "Collect", "description": "сбор ресурсов"},
+          {"title": "Set", "description": "сбор коллекции, конечный счетчик"},
+          {"title": "Matching", "description": "совмещение, совпадение"},
+          {"title": "Reduction", "description": "уменьшение ресурсов"},
+          {"title": "Random", "description": "черный ящик"},
+          {"title": "Intersection", "description": "пересечение с объектом"},
+          {"title": "Avoidance", "description": "уклонение от пересечения"},
+          {"title": "Appearance", "description": "появление чего-либо"},
+          {"title": "Elimination", "description": "удаление, уничтожение"},
+        ],
+      },
+      {
+        type: "Ментальные",
+        amount: 2,
+        cards: [
+          {"title": "Pattern Recognition", "description": "распознавание паттерна"},
+          {"title": "Memory", "description": "механики запоминания"},
+          {"title": "Pattern Construction", "description": "создание паттерна"},
+        ],
+      },
+    ];
+
+    function shuffle(arr) {
+      const result = [...arr];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
     function groupHTML({ type, cards }) {
       return `
         <div class="group">
@@ -89,11 +220,65 @@
       `;
     }
 
-    fetch('/cards')
-      .then(r => r.json())
-      .then(groups => {
-        document.getElementById('groups').innerHTML = groups.map(groupHTML).join('');
+    const amounts = deck.map(group => group.amount);
+    const generateButton = document.getElementById('generate');
+
+    deck.forEach(({ type, cards }, index) => {
+      const setting = document.createElement('div');
+      setting.className = 'setting';
+      setting.innerHTML = `
+        <div class="setting-title">${type}</div>
+        <div class="setting-controls">
+          <button class="button setting-button" aria-label="Уменьшить количество — ${type}">−</button>
+          <output class="setting-value" aria-label="${type}"></output>
+          <button class="button setting-button" aria-label="Увеличить количество — ${type}">+</button>
+        </div>`;
+      const [minus, plus] = setting.querySelectorAll('button');
+      const count = setting.querySelector('output');
+
+      function update(amount) {
+        amounts[index] = amount;
+        count.value = amount;
+        minus.disabled = amount === 0;
+        plus.disabled = amount === cards.length;
+        generateButton.disabled = amounts.every(value => value === 0);
+      }
+
+      minus.onclick = () => update(amounts[index] - 1);
+      plus.onclick = () => update(amounts[index] + 1);
+      update(amounts[index]);
+      document.getElementById('settings').append(setting);
+    });
+
+    let currentGroups;
+
+    function generate() {
+      currentGroups = deck.map(({ type, cards }, index) => ({
+        type,
+        cards: shuffle(cards).slice(0, amounts[index]),
+      })).filter(group => group.cards.length > 0);
+      document.getElementById('groups').innerHTML = currentGroups.map(groupHTML).join('');
+    }
+
+    function downloadMarkdown() {
+      const sections = currentGroups.map(({ type, cards }) => {
+        const items = cards.map(card => `- **${card.title}** — ${card.description}`);
+        return [`## ${type}`, '', ...items].join('\n');
       });
+      const markdown = ['# GD Cards', ...sections].join('\n\n') + '\n';
+      const file = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = `gd-cards-${new Date().toISOString().replace(/[:.]/g, '-')}.md`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    }
+
+    generateButton.onclick = generate;
+    document.getElementById('download').onclick = downloadMarkdown;
+    generate();
   </script>
 </body>
 </html>
